@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DJ MIXING TRAINER</title>
+<style>
+:root {
+  --bg:        #0a0a0f;
+  --surface:   #12121a;
+  --card:      #1a1a28;
+  --card2:     #0f0f1a;
+  --accent:    #00ff88;
+  --accent-dim:#003322;
+  --blue:      #0099ff;
+  --text:      #e0e0f0;
+  --muted:     #55556a;
+  --border:    #1e1e32;
+
+  --col-intro:     #2255cc;
+  --col-buildup:   #cc8800;
+  --col-drop:      #dd2244;
+  --col-breakdown: #7722cc;
+  --col-outro:     #2255cc;
+
+  --mix-good:  #00ff88;
+  --mix-ok:    #ffaa00;
+  --mix-bad:   #ff3355;
+
+  --radius:    10px;
+  --radius-sm: 6px;
+  --gap:       20px;
+  --font-mono: 'Courier New', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ─── HEADER ─── */
+#site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 3px;
+  white-space: nowrap;
+}
+.logo span { color: var(--muted); font-size: 0.75rem; letter-spacing: 1px; display: block; }
+.progress-wrap {
+  flex: 1;
+  max-width: 300px;
+}
+.progress-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+  font-family: var(--font-mono);
+}
+.progress-track {
+  background: var(--border);
+  border-radius: 4px;
+  height: 6px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  width: 0%;
+  transition: width 0.5s ease;
+  box-shadow: 0 0 8px rgba(0,255,136,0.5);
+}
+
+/* ─── NAV ─── */
+#module-nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  position: sticky;
+  top: 61px;
+  z-index: 99;
+}
+#module-nav::-webkit-scrollbar { height: 3px; }
+#module-nav::-webkit-scrollbar-thumb { background: var(--border); }
+.nav-pill {
+  display: inline-block;
+  padding: 10px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.2s, border-color 0.2s;
+}
+.nav-pill:hover { color: var(--text); }
+.nav-pill.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-pill.done { color: var(--accent); opacity: 0.6; }
+.nav-pill.done::after { content: ' ✓'; }
+
+/* ─── MODULES ─── */
+#app { max-width: 900px; margin: 0 auto; padding: 0 16px 80px; }
+
+.module-card {
+  padding: 36px 0;
+  border-bottom: 1px solid var(--border);
+}
+.module-header {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.module-number {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+.module-header h2 {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--text);
+}
+.module-tag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+.module-tag.ref { background: #001133; color: var(--blue); border-color: var(--blue); }
+.caveman-rule {
+  font-size: 1.05rem;
+  color: var(--muted);
+  margin-bottom: 28px;
+  padding-left: 2px;
+  font-style: italic;
+}
+
+/* ─── SECTION COLORS ─── */
+.sec-intro     { background: var(--col-intro) !important; }
+.sec-buildup   { background: var(--col-buildup) !important; }
+.sec-drop      { background: var(--col-drop) !important; }
+.sec-breakdown { background: var(--col-breakdown) !important; }
+.sec-outro     { background: var(--col-outro) !important; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  box-shadow: 0 0 16px rgba(0,255,136,0.3);
+}
+.btn-primary:hover:not(:disabled) { opacity: 0.88; }
+.btn-secondary {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover:not(:disabled) { color: var(--text); border-color: var(--muted); }
+.btn-answer {
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn-answer:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn-answer:active { transform: scale(0.96); }
+.btn-answer.correct { background: #003322; border-color: var(--mix-good); color: var(--mix-good); }
+.btn-answer.wrong   { background: #220011; border-color: var(--mix-bad); color: var(--mix-bad); }
+.btn-answer:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* ─── MODULE 1: TRACK MAP ─── */
+.section-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.legend-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  color: var(--text);
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.track-timeline-wrap {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+.track-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.track-bar {
+  display: flex;
+  height: 48px;
+  border-radius: 6px;
+  overflow: hidden;
+  gap: 2px;
+}
+.track-segment {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.85);
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+  position: relative;
+  overflow: hidden;
+}
+.track-segment:hover { filter: brightness(1.25); }
+.track-segment.selected { outline: 2px solid #fff; outline-offset: -2px; }
+
+.section-info-panel {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  display: none;
+  margin-top: 14px;
+}
+.section-info-panel.visible { display: block; }
+.section-info-name {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 3px;
+  margin-bottom: 10px;
+}
+.section-info-rows { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 0.85rem; }
+.section-info-rows .lbl { color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 1px; }
+.mixable-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.mixable-yes { background: var(--accent-dim); color: var(--mix-good); border: 1px solid var(--mix-good); }
+.mixable-risky { background: #221100; color: var(--mix-ok); border: 1px solid var(--mix-ok); }
+.mixable-no { background: #220011; color: var(--mix-bad); border: 1px solid var(--mix-bad); }
+
+.energy-bar-wrap { display: flex; align-items: center; gap: 10px; }
+.energy-pip {
+  width: 12px; height: 12px; border-radius: 2px;
+  background: var(--border);
+  transition: background 0.2s;
+}
+.energy-pip.lit { background: var(--accent); box-shadow: 0 0 6px rgba(0,255,136,0.4); }
+
+/* ─── MODULE 2: MIX POINT ALIGNER ─── */
+.aligner-wrap {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+  user-select: none;
+}
+.aligner-track-a { margin-bottom: 10px; }
+.aligner-track-b-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--card2);
+  margin-bottom: 10px;
+  cursor: grab;
+}
+.aligner-track-b-container:active { cursor: grabbing; }
+.aligner-track-b {
+  display: flex;
+  height: 48px;
+  gap: 2px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  transition: none;
+}
+.aligner-track-b .track-segment { cursor: grab; }
+
+.overlap-zones {
+  display: flex;
+  height: 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.overlap-zone-seg {
+  height: 100%;
+  transition: background 0.15s;
+}
+
+.mix-verdict {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--card2);
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.verdict-good  { border-color: var(--mix-good); color: var(--mix-good); background: var(--accent-dim); }
+.verdict-ok    { border-color: var(--mix-ok);   color: var(--mix-ok);   background: #221100; }
+.verdict-bad   { border-color: var(--mix-bad);  color: var(--mix-bad);  background: #220011; }
+
+.compat-table {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-top: 20px;
+}
+.compat-table h3 {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.compat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.compat-row:last-child { border-bottom: none; }
+.compat-icon { font-size: 1rem; width: 24px; text-align: center; }
+.compat-text { color: var(--text); }
+.compat-why  { color: var(--muted); font-size: 0.75rem; margin-left: auto; }
+
+/* ─── MODULE 3: SECTION DRILL ─── */
+.drill-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.drill-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.drill-score {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+.drill-round-pips {
+  display: flex;
+  gap: 6px;
+}
+.round-pip {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background 0.2s;
+}
+.round-pip.correct { background: var(--mix-good); }
+.round-pip.wrong   { background: var(--mix-bad); }
+.round-pip.current { background: var(--muted); animation: pip-pulse 0.8s ease infinite alternate; }
+
+@keyframes pip-pulse { from { opacity: 0.4; } to { opacity: 1; } }
+
+.waveform-viz {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 80px;
+  background: var(--card2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px 0;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.wv-bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  min-height: 4px;
+  transition: height 0.3s ease;
+  background: var(--accent);
+  opacity: 0.7;
+}
+
+.drill-hint {
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background: var(--card2);
+  border-left: 3px solid var(--border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-style: italic;
+}
+
+.answer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.drill-feedback-text {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  min-height: 28px;
+  color: var(--muted);
+}
+
+.drill-result-screen {
+  display: none;
+  text-align: center;
+  padding: 20px 0;
+}
+.drill-result-screen.visible { display: block; }
+.result-score-big {
+  font-family: var(--font-mono);
+  font-size: 4rem;
+  font-weight: 900;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.result-score-label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  margin-bottom: 24px;
+}
+.result-message {
+  font-size: 1rem;
+  color: var(--text);
+  margin-bottom: 24px;
+}
+
+/* ─── MODULE 4: MIX WINDOW ─── */
+.mix-window-diagram {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.mw-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.mw-track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mw-track-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  color: var(--muted);
+  width: 56px;
+  flex-shrink: 0;
+}
+.mw-track-bar {
+  flex: 1;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  position: relative;
+  overflow: hidden;
+  background: var(--card2);
+}
+.mw-seg {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.85);
+  letter-spacing: 0.5px;
+  transition: opacity 0.4s;
+}
+.mw-fade-out { opacity: 0.25; }
+
+.mw-cursor {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: #fff;
+  opacity: 0;
+  transition: left 0.6s ease, opacity 0.3s;
+  pointer-events: none;
+}
+.mw-cursor.visible { opacity: 1; }
+
+.step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--card2);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.step-item.active   { border-color: var(--accent); background: var(--accent-dim); }
+.step-item.done-step { border-color: #224433; background: #001118; opacity: 0.6; }
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  width: 20px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+.step-item.active .step-num { color: var(--accent); }
+.step-content { flex: 1; }
+.step-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-bottom: 2px;
+}
+.step-item.active .step-title { color: var(--accent); }
+.step-desc { font-size: 0.78rem; color: var(--muted); }
+.step-check {
+  font-size: 1.1rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.step-item.active .step-check { color: var(--text); }
+.step-item.done-step .step-check { color: var(--mix-good); }
+
+.mw-action-row { display: flex; gap: 10px; margin-top: 16px; }
+
+/* ─── MODULE 5: EQ CHEAT CARD ─── */
+.eq-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.eq-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.eq-card-num {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.eq-card-rule {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+  margin-bottom: 14px;
+  line-height: 1.4;
+}
+.eq-mini {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.eq-mini-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.eq-mini-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.eq-mini-sliders {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.eq-mini-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.eq-mini-col label {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+input[type=range].eq-v {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  -webkit-appearance: slider-vertical;
+  width: 32px;
+  height: 80px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.eq-v-val {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--accent);
+  min-width: 28px;
+  text-align: center;
+}
+.eq-card-tip {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-style: italic;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+
+/* ─── DRAG HINT ─── */
+.drag-hint {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  color: var(--muted);
+  padding: 6px 0;
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+  .module-header h2 { font-size: 1.1rem; }
+  #site-header { flex-wrap: wrap; }
+  .progress-wrap { max-width: 100%; width: 100%; }
+  .track-segment { font-size: 0.5rem; }
+  .eq-cards { grid-template-columns: 1fr; }
+  .answer-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 400px) {
+  .track-segment { font-size: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header id="site-header">
+  <div class="logo">DJ TRAINER<span>TRACK ANATOMY</span></div>
+  <div class="progress-wrap">
+    <div class="progress-label">DRILLS DONE: <span id="drill-count">0</span> / 2</div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav id="module-nav">
+  <a class="nav-pill active" href="#module-trackmap">1. TRACK MAP</a>
+  <a class="nav-pill" href="#module-mixpoint">2. MIX POINTS</a>
+  <a class="nav-pill" href="#module-drill">3. SECTION DRILL</a>
+  <a class="nav-pill" href="#module-mixwindow">4. MIX WINDOW</a>
+  <a class="nav-pill" href="#module-eq">5. EQ RULES</a>
+</nav>
+
+<main id="app">
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- MODULE 1: TRACK MAP -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="module-trackmap" class="module-card">
+  <div class="module-header">
+    <span class="module-number">01</span>
+    <h2>TRACK MAP</h2>
+    <span class="module-tag ref">REFERENCE</span>
+  </div>
+  <p class="caveman-rule">"Every song is built the same way. Learn the blueprint."</p>
+
+  <div class="section-legend">
+    <div class="legend-chip"><div class="legend-dot" style="background:var(--col-intro)"></div>INTRO / OUTRO</div>
+    <div class="legend-chip"><div class="legend-dot" style="background:var(--col-buildup)"></div>BUILDUP</div>
+    <div class="legend-chip"><div class="legend-dot" style="background:var(--col-drop)"></div>DROP</div>
+    <div class="legend-chip"><div class="legend-dot" style="background:var(--col-breakdown)"></div>BREAKDOWN</div>
+  </div>
+
+  <div class="track-timeline-wrap">
+    <div class="track-label">TYPICAL TRACK (~4 MINUTES) — CLICK ANY SECTION</div>
+    <div class="track-bar" id="track-bar-a"></div>
+  </div>
+
+  <div class="section-info-panel" id="section-info-panel">
+    <div class="section-info-name" id="si-name"></div>
+    <div class="section-info-rows">
+      <span class="lbl">ENERGY</span>
+      <div class="energy-bar-wrap" id="si-energy"></div>
+      <span class="lbl">WHAT YOU HEAR</span>
+      <span id="si-desc"></span>
+      <span class="lbl">MIX HERE?</span>
+      <span id="si-mix"></span>
+      <span class="lbl">MIX INTO</span>
+      <span id="si-into" style="color:var(--muted);font-size:0.82rem;"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- MODULE 2: MIX POINT IDENTIFIER -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="module-mixpoint" class="module-card">
+  <div class="module-header">
+    <span class="module-number">02</span>
+    <h2>MIX POINTS</h2>
+    <span class="module-tag">INTERACTIVE</span>
+  </div>
+  <p class="caveman-rule">"Drag Track B to line up a good mix spot. Green = go."</p>
+
+  <div class="aligner-wrap">
+    <div class="aligner-track-a">
+      <div class="track-label">TRACK A (PLAYING NOW)</div>
+      <div class="track-bar" id="aligner-bar-a"></div>
+    </div>
+    <div class="drag-hint">↔ DRAG TRACK B LEFT OR RIGHT</div>
+    <div class="aligner-track-b-container" id="aligner-b-container">
+      <div class="track-label" style="padding:0 0 6px;position:relative;z-index:2;margin-top:4px;">TRACK B (DRAG ME)</div>
+      <div class="aligner-track-b" id="aligner-bar-b"></div>
+    </div>
+    <div class="overlap-zones" id="overlap-zones"></div>
+    <div class="mix-verdict" id="mix-verdict">DRAG TRACK B TO FIND A MIX POINT</div>
+  </div>
+
+  <div class="compat-table">
+    <h3>COMPATIBILITY RULES</h3>
+    <div class="compat-row"><span class="compat-icon">✅</span><span class="compat-text">Intro or Outro ↔ Intro, Outro, or Breakdown</span><span class="compat-why">Same low energy</span></div>
+    <div class="compat-row"><span class="compat-icon">✅</span><span class="compat-text">Breakdown ↔ Breakdown</span><span class="compat-why">Both stripped back</span></div>
+    <div class="compat-row"><span class="compat-icon">✅</span><span class="compat-text">Drop ↔ Drop</span><span class="compat-why">Both full energy</span></div>
+    <div class="compat-row"><span class="compat-icon">⚠️</span><span class="compat-text">Buildup ↔ Intro or Outro</span><span class="compat-why">Risky — energy mismatch</span></div>
+    <div class="compat-row"><span class="compat-icon">❌</span><span class="compat-text">Drop ↔ Intro, Outro, or Breakdown</span><span class="compat-why">Energy clash — crowd confusion</span></div>
+    <div class="compat-row"><span class="compat-icon">❌</span><span class="compat-text">Buildup ↔ Buildup or Drop</span><span class="compat-why">Too chaotic</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- MODULE 3: SECTION DRILL -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="module-drill" class="module-card">
+  <div class="module-header">
+    <span class="module-number">03</span>
+    <h2>SECTION DRILL</h2>
+    <span class="module-tag">DRILL</span>
+  </div>
+  <p class="caveman-rule">"Look at the vibe. Name the section. Do it 5 times."</p>
+
+  <div class="drill-card">
+    <div class="drill-score-row">
+      <div class="drill-score">SCORE: <span id="drill-score">0</span>/5 &nbsp;|&nbsp; ROUND <span id="drill-round">1</span>/5</div>
+      <div class="drill-round-pips" id="drill-pips"></div>
+    </div>
+
+    <div class="waveform-viz" id="waveform-viz"></div>
+    <div class="drill-hint" id="drill-hint">Press START DRILL to begin</div>
+
+    <div class="answer-grid" id="answer-grid">
+      <button class="btn-answer" data-answer="intro" disabled>INTRO</button>
+      <button class="btn-answer" data-answer="buildup" disabled>BUILDUP</button>
+      <button class="btn-answer" data-answer="drop" disabled>DROP</button>
+      <button class="btn-answer" data-answer="breakdown" disabled>BREAKDOWN</button>
+      <button class="btn-answer" data-answer="outro" disabled>OUTRO</button>
+    </div>
+
+    <div class="drill-feedback-text" id="drill-feedback"></div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn btn-primary" id="drill-start-btn">START DRILL</button>
+    </div>
+
+    <div class="drill-result-screen" id="drill-result">
+      <div class="result-score-big" id="result-score-big"></div>
+      <div class="result-score-label">OUT OF 5</div>
+      <div class="result-message" id="result-message"></div>
+      <button class="btn btn-secondary" id="drill-retry-btn">TRY AGAIN</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- MODULE 4: MIX WINDOW -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="module-mixwindow" class="module-card">
+  <div class="module-header">
+    <span class="module-number">04</span>
+    <h2>THE MIX WINDOW</h2>
+    <span class="module-tag">WALKTHROUGH</span>
+  </div>
+  <p class="caveman-rule">"You found a good spot. Here's exactly what to do, step by step."</p>
+
+  <div class="mix-window-diagram">
+    <div class="mw-tracks" id="mw-tracks"></div>
+
+    <div class="step-list" id="step-list"></div>
+
+    <div class="mw-action-row">
+      <button class="btn btn-primary" id="mw-next-btn">NEXT STEP →</button>
+      <button class="btn btn-secondary" id="mw-reset-btn">RESET</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- MODULE 5: EQ CHEAT CARD -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="module-eq" class="module-card">
+  <div class="module-header">
+    <span class="module-number">05</span>
+    <h2>EQ RULES</h2>
+    <span class="module-tag ref">REFERENCE</span>
+  </div>
+  <p class="caveman-rule">"Three rules. That's all. Move the sliders to feel it."</p>
+
+  <div class="eq-cards">
+
+    <div class="eq-card">
+      <div class="eq-card-num">RULE 01</div>
+      <div class="eq-card-rule">Two basslines playing at the same time = mud. Kill one.</div>
+      <div class="eq-mini">
+        <div class="eq-mini-deck">
+          <div class="eq-mini-label">DECK A</div>
+          <div class="eq-mini-sliders">
+            <div class="eq-mini-col">
+              <input type="range" class="eq-v" id="r1-a-bass" min="0" max="100" value="100">
+              <div class="eq-v-val" id="r1-a-bass-v">100</div>
+              <label>BASS</label>
+            </div>
+          </div>
+        </div>
+        <div class="eq-mini-deck">
+          <div class="eq-mini-label">DECK B</div>
+          <div class="eq-mini-sliders">
+            <div class="eq-mini-col">
+              <input type="range" class="eq-v" id="r1-b-bass" min="0" max="100" value="0">
+              <div class="eq-v-val" id="r1-b-bass-v">0</div>
+              <label>BASS</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="eq-card-tip" id="r1-tip">Deck B bass is cut. No mud. Safe to bring it in.</div>
+    </div>
+
+    <div class="eq-card">
+      <div class="eq-card-num">RULE 02</div>
+      <div class="eq-card-rule">Mix sounds empty? Boost Track B's mid to fill the gap.</div>
+      <div class="eq-mini">
+        <div class="eq-mini-deck">
+          <div class="eq-mini-label">DECK B</div>
+          <div class="eq-mini-sliders">
+            <div class="eq-mini-col">
+              <input type="range" class="eq-v" id="r2-b-mid" min="0" max="150" value="100">
+              <div class="eq-v-val" id="r2-b-mid-v">100</div>
+              <label>MID</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="eq-card-tip" id="r2-tip">Mid controls presence and vocals. Boost it to push Track B forward.</div>
+    </div>
+
+    <div class="eq-card">
+      <div class="eq-card-num">RULE 03</div>
+      <div class="eq-card-rule">Mix sounds harsh or wrong? Pull Track A's high to hide it.</div>
+      <div class="eq-mini">
+        <div class="eq-mini-deck">
+          <div class="eq-mini-label">DECK A</div>
+          <div class="eq-mini-sliders">
+            <div class="eq-mini-col">
+              <input type="range" class="eq-v" id="r3-a-high" min="0" max="100" value="100">
+              <div class="eq-v-val" id="r3-a-high-v">100</div>
+              <label>HIGH</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="eq-card-tip" id="r3-tip">Highs carry the cymbals and hats. Cut them on the old track as it exits.</div>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+
+const TRACK_TEMPLATE = [
+  { section: 'intro',     startPct: 0,   endPct: 12,  label: 'INTRO'  },
+  { section: 'buildup',   startPct: 12,  endPct: 20,  label: 'BUILD'  },
+  { section: 'drop',      startPct: 20,  endPct: 44,  label: 'DROP'   },
+  { section: 'breakdown', startPct: 44,  endPct: 60,  label: 'BREAK'  },
+  { section: 'buildup',   startPct: 60,  endPct: 68,  label: 'BUILD'  },
+  { section: 'drop',      startPct: 68,  endPct: 88,  label: 'DROP'   },
+  { section: 'outro',     startPct: 88,  endPct: 100, label: 'OUTRO'  },
+];
+
+const TRACK_B_TEMPLATE = [
+  { section: 'intro',     startPct: 0,   endPct: 14,  label: 'INTRO'  },
+  { section: 'buildup',   startPct: 14,  endPct: 22,  label: 'BUILD'  },
+  { section: 'drop',      startPct: 22,  endPct: 48,  label: 'DROP'   },
+  { section: 'breakdown', startPct: 48,  endPct: 62,  label: 'BREAK'  },
+  { section: 'buildup',   startPct: 62,  endPct: 70,  label: 'BUILD'  },
+  { section: 'drop',      startPct: 70,  endPct: 90,  label: 'DROP'   },
+  { section: 'outro',     startPct: 90,  endPct: 100, label: 'OUTRO'  },
+];
+
+const SECTION_INFO = {
+  intro: {
+    name: 'INTRO',
+    energy: 1,
+    desc: 'Stripped down. Just a kick, hi-hat, maybe a pad. Very few elements. Easy to talk over.',
+    mixable: 'yes',
+    mixInto: 'Outro, Intro, Breakdown of another track',
+  },
+  buildup: {
+    name: 'BUILDUP',
+    energy: 3,
+    desc: 'Energy rising. Drums getting louder, filter sweeps, snare rolls. Tension before the drop.',
+    mixable: 'no',
+    mixInto: 'Never mix during a buildup — it breaks the tension. Wait.',
+  },
+  drop: {
+    name: 'DROP',
+    energy: 5,
+    desc: 'Full power. Bass, lead melody, all drums. The moment the crowd goes off.',
+    mixable: 'risky',
+    mixInto: 'Only into another Drop. Energy must match.',
+  },
+  breakdown: {
+    name: 'BREAKDOWN',
+    energy: 2,
+    desc: 'Bass drops out. Usually just a melody or vocal sample. Breathe. This is your window.',
+    mixable: 'yes',
+    mixInto: 'Intro, Outro, or Breakdown of another track',
+  },
+  outro: {
+    name: 'OUTRO',
+    energy: 1,
+    desc: 'Same as the intro — elements dropping away one by one. Fading to nothing.',
+    mixable: 'yes',
+    mixInto: 'Intro, Outro, or Breakdown of another track',
+  },
+};
+
+// compatibility: 'good' | 'ok' | 'bad'
+function getCompatibility(a, b) {
+  const lowEnergy = new Set(['intro', 'outro', 'breakdown']);
+  if (a === b) {
+    if (a === 'buildup') return 'bad';
+    return 'good';
+  }
+  if (lowEnergy.has(a) && lowEnergy.has(b)) return 'good';
+  if (a === 'drop' || b === 'drop') return 'bad';
+  if (a === 'buildup' || b === 'buildup') return 'ok';
+  return 'bad';
+}
+
+const DRILL_QUESTIONS = [
+  {
+    section: 'intro',
+    hint: 'Just a kick drum and a faint pad. Almost nothing is playing. Very plain.',
+    waveHeights: [8, 12, 8, 14, 10, 8, 12, 9, 8, 11, 13, 8, 10, 9, 12, 8],
+  },
+  {
+    section: 'drop',
+    hint: 'Everything is on. Bass is massive. Melody is loud. Full chaos of sound.',
+    waveHeights: [65, 72, 80, 58, 75, 70, 63, 78, 68, 72, 76, 60, 73, 66, 79, 71],
+  },
+  {
+    section: 'breakdown',
+    hint: 'Bass has completely disappeared. You hear a piano or vocal floating alone.',
+    waveHeights: [18, 22, 28, 15, 24, 20, 26, 19, 23, 17, 21, 25, 18, 22, 20, 16],
+  },
+  {
+    section: 'buildup',
+    hint: 'Getting louder every second. Drums piling in. You feel it about to explode.',
+    waveHeights: [20, 28, 35, 40, 44, 50, 55, 58, 62, 66, 69, 72, 74, 76, 78, 80],
+  },
+  {
+    section: 'outro',
+    hint: 'The track is slowly disappearing. Elements fading away, getting quieter.',
+    waveHeights: [55, 50, 44, 40, 35, 30, 26, 22, 18, 15, 13, 10, 9, 8, 7, 6],
+  },
+];
+
+const MIX_WINDOW_STEPS = [
+  {
+    title: 'Track A hits its Breakdown',
+    desc: 'Bass drops out on Track A. This is your window. You have ~16 bars.',
+    cursorA: 48, cursorB: null,
+    highlightA: 'breakdown',
+  },
+  {
+    title: 'Cue up Track B at its Intro',
+    desc: 'Track B is ready and headphones-cued to beat 1 of the intro. Beatmatched.',
+    cursorA: 50, cursorB: 0,
+    highlightA: 'breakdown', highlightB: 'intro',
+  },
+  {
+    title: 'Cut Track B\'s bass to zero',
+    desc: 'Before you open the fader, kill the bass on Track B. No mud.',
+    cursorA: 52, cursorB: 2,
+    highlightA: 'breakdown', highlightB: 'intro',
+  },
+  {
+    title: 'Slowly open the crossfader to 50/50',
+    desc: 'Track B\'s melody blends in over Track A\'s melody. Let it breathe for 8 bars.',
+    cursorA: 54, cursorB: 4,
+    highlightA: 'breakdown', highlightB: 'intro',
+  },
+  {
+    title: 'Swap the bass',
+    desc: 'Kill Track A bass → 0. Restore Track B bass → 100. Do it fast on beat 1.',
+    cursorA: 58, cursorB: 8,
+    highlightA: 'breakdown', highlightB: 'intro',
+  },
+  {
+    title: 'Push crossfader to full B',
+    desc: 'Track A is out. Track B is the only thing playing. Crowd never noticed.',
+    cursorA: 60, cursorB: 10,
+    highlightA: 'outro', highlightB: 'buildup',
+  },
+];
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+
+const STATE = {
+  selectedSection: null,
+  alignerOffset: 0,       // percentage offset for Track B
+  dragStartX: null,
+  dragStartOffset: null,
+  drill: {
+    active: false,
+    round: 0,
+    score: 0,
+    currentQuestion: null,
+    answered: false,
+    results: [],
+  },
+  mixwindow: {
+    step: 0,
+  },
+  progress: new Set(),
+};
+
+// ═══════════════════════════════════════
+// MODULE 1: TRACK MAP
+// ═══════════════════════════════════════
+
+function buildTrackBar(containerId, template) {
+  const bar = document.getElementById(containerId);
+  bar.innerHTML = '';
+  template.forEach(seg => {
+    const el = document.createElement('div');
+    el.className = `track-segment sec-${seg.section}`;
+    el.style.width = (seg.endPct - seg.startPct) + '%';
+    el.dataset.section = seg.section;
+    el.textContent = seg.label;
+    bar.appendChild(el);
+  });
+}
+
+function handleSectionClick(section) {
+  STATE.selectedSection = section;
+  const info = SECTION_INFO[section];
+  const panel = document.getElementById('section-info-panel');
+  panel.classList.add('visible');
+
+  document.getElementById('si-name').textContent = info.name;
+  document.getElementById('si-name').style.color =
+    section === 'drop' ? 'var(--col-drop)' :
+    section === 'buildup' ? 'var(--col-buildup)' :
+    section === 'breakdown' ? 'var(--col-breakdown)' :
+    'var(--col-intro)';
+
+  // Energy pips
+  const energyWrap = document.getElementById('si-energy');
+  energyWrap.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'energy-pip' + (i <= info.energy ? ' lit' : '');
+    energyWrap.appendChild(pip);
+  }
+
+  document.getElementById('si-desc').textContent = info.desc;
+  document.getElementById('si-into').textContent = info.mixInto;
+
+  const mixEl = document.getElementById('si-mix');
+  if (info.mixable === 'yes') {
+    mixEl.innerHTML = '<span class="mixable-badge mixable-yes">✅ YES — good mix window</span>';
+  } else if (info.mixable === 'risky') {
+    mixEl.innerHTML = '<span class="mixable-badge mixable-risky">⚠️ RISKY — energy must match</span>';
+  } else {
+    mixEl.innerHTML = '<span class="mixable-badge mixable-no">❌ NO — wait for the breakdown</span>';
+  }
+
+  // Highlight selected segment
+  document.querySelectorAll('#track-bar-a .track-segment').forEach(el => {
+    el.classList.toggle('selected', el.dataset.section === section);
+  });
+}
+
+// ═══════════════════════════════════════
+// MODULE 2: MIX POINT ALIGNER
+// ═══════════════════════════════════════
+
+function buildAlignerBars() {
+  buildTrackBar('aligner-bar-a', TRACK_TEMPLATE);
+  buildAlignerB();
+  buildOverlapZones();
+  updateAligner();
+}
+
+function buildAlignerB() {
+  const bar = document.getElementById('aligner-bar-b');
+  bar.innerHTML = '';
+  TRACK_B_TEMPLATE.forEach(seg => {
+    const el = document.createElement('div');
+    el.className = `track-segment sec-${seg.section}`;
+    el.style.width = (seg.endPct - seg.startPct) + '%';
+    el.dataset.section = seg.section;
+    el.textContent = seg.label;
+    el.style.opacity = '0.75';
+    bar.appendChild(el);
+  });
+}
+
+function buildOverlapZones() {
+  const wrap = document.getElementById('overlap-zones');
+  wrap.innerHTML = '';
+  // 10 equal zones across the track width
+  for (let i = 0; i < 20; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'overlap-zone-seg';
+    seg.style.flex = '1';
+    seg.style.background = 'var(--border)';
+    wrap.appendChild(seg);
+  }
+}
+
+function getSectionAtPct(template, pct) {
+  const seg = template.find(s => pct >= s.startPct && pct < s.endPct);
+  return seg ? seg.section : null;
+}
+
+function updateAligner() {
+  const bar = document.getElementById('aligner-bar-b');
+  // clamp offset: Track B can slide -80% to +80%
+  STATE.alignerOffset = Math.max(-80, Math.min(80, STATE.alignerOffset));
+  bar.style.left = STATE.alignerOffset + '%';
+
+  // Compute overlap zones
+  const zones = document.querySelectorAll('.overlap-zone-seg');
+  let overallBest = 'none';
+  const zoneCount = zones.length;
+
+  zones.forEach((zone, i) => {
+    const pctA = (i / zoneCount) * 100;
+    // where does this pct land on Track B (accounting for offset)?
+    const pctB = pctA - STATE.alignerOffset;
+    const secA = getSectionAtPct(TRACK_TEMPLATE, pctA);
+    const secB = getSectionAtPct(TRACK_B_TEMPLATE, pctB);
+
+    if (!secA || pctB < 0 || pctB > 100) {
+      zone.style.background = 'var(--surface)';
+      return;
+    }
+
+    const compat = getCompatibility(secA, secB);
+    if (compat === 'good') {
+      zone.style.background = 'var(--mix-good)';
+      if (overallBest === 'none' || overallBest === 'bad') overallBest = 'good';
+    } else if (compat === 'ok') {
+      zone.style.background = 'var(--mix-ok)';
+      if (overallBest === 'none' || overallBest === 'bad') overallBest = 'ok';
+    } else {
+      zone.style.background = 'var(--mix-bad)';
+      if (overallBest === 'none') overallBest = 'bad';
+    }
+  });
+
+  // Find the dominant overlap section for the verdict
+  // Count good/ok/bad zones
+  let good = 0, ok = 0, bad = 0;
+  zones.forEach((zone, i) => {
+    const pctA = (i / zoneCount) * 100;
+    const pctB = pctA - STATE.alignerOffset;
+    const secA = getSectionAtPct(TRACK_TEMPLATE, pctA);
+    const secB = getSectionAtPct(TRACK_B_TEMPLATE, pctB);
+    if (!secA || pctB < 0 || pctB > 100) return;
+    const c = getCompatibility(secA, secB);
+    if (c === 'good') good++;
+    else if (c === 'ok') ok++;
+    else bad++;
+  });
+
+  const verdict = document.getElementById('mix-verdict');
+  verdict.className = 'mix-verdict';
+  if (good > bad && good > ok) {
+    verdict.textContent = '✅ GOOD MIX POINT — sections are compatible';
+    verdict.classList.add('verdict-good');
+  } else if (ok >= bad && ok > 0 && good <= bad) {
+    verdict.textContent = '⚠️ RISKY — energy mismatch, but possible';
+    verdict.classList.add('verdict-ok');
+  } else if (good === 0 && ok === 0) {
+    verdict.textContent = 'DRAG TRACK B TO FIND A MIX POINT';
+  } else {
+    verdict.textContent = '❌ BAD CLASH — section types don\'t match';
+    verdict.classList.add('verdict-bad');
+  }
+}
+
+function initAligner() {
+  const container = document.getElementById('aligner-b-container');
+
+  // Mouse drag
+  container.addEventListener('mousedown', e => {
+    STATE.dragStartX = e.clientX;
+    STATE.dragStartOffset = STATE.alignerOffset;
+    container.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mousemove', e => {
+    if (STATE.dragStartX === null) return;
+    const containerWidth = container.offsetWidth;
+    const dx = e.clientX - STATE.dragStartX;
+    const dxPct = (dx / containerWidth) * 100;
+    STATE.alignerOffset = STATE.dragStartOffset + dxPct;
+    updateAligner();
+  });
+  window.addEventListener('mouseup', () => {
+    STATE.dragStartX = null;
+    container.style.cursor = 'grab';
+  });
+
+  // Touch drag
+  container.addEventListener('touchstart', e => {
+    STATE.dragStartX = e.touches[0].clientX;
+    STATE.dragStartOffset = STATE.alignerOffset;
+  }, { passive: true });
+  container.addEventListener('touchmove', e => {
+    if (STATE.dragStartX === null) return;
+    const containerWidth = container.offsetWidth;
+    const dx = e.touches[0].clientX - STATE.dragStartX;
+    const dxPct = (dx / containerWidth) * 100;
+    STATE.alignerOffset = STATE.dragStartOffset + dxPct;
+    updateAligner();
+  }, { passive: true });
+  container.addEventListener('touchend', () => {
+    STATE.dragStartX = null;
+  });
+}
+
+// ═══════════════════════════════════════
+// MODULE 3: SECTION DRILL
+// ═══════════════════════════════════════
+
+function buildDrillPips() {
+  const wrap = document.getElementById('drill-pips');
+  wrap.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'round-pip';
+    wrap.appendChild(pip);
+  }
+}
+
+function buildWaveform(heights) {
+  const viz = document.getElementById('waveform-viz');
+  viz.innerHTML = '';
+  heights.forEach(h => {
+    const bar = document.createElement('div');
+    bar.className = 'wv-bar';
+    bar.style.height = h + 'px';
+    // color by rough energy level
+    if (h > 60) bar.style.background = 'var(--col-drop)';
+    else if (h > 35) bar.style.background = 'var(--col-buildup)';
+    else if (h > 18) bar.style.background = 'var(--col-breakdown)';
+    else bar.style.background = 'var(--col-intro)';
+    viz.appendChild(bar);
+  });
+}
+
+function startDrill() {
+  STATE.drill.active = true;
+  STATE.drill.round = 0;
+  STATE.drill.score = 0;
+  STATE.drill.results = [];
+
+  document.getElementById('drill-start-btn').style.display = 'none';
+  document.getElementById('drill-result').classList.remove('visible');
+  document.getElementById('drill-feedback').textContent = '';
+
+  buildDrillPips();
+  nextDrillQuestion();
+}
+
+function nextDrillQuestion() {
+  const r = STATE.drill.round;
+  if (r >= 5) {
+    showDrillResult();
+    return;
+  }
+
+  STATE.drill.answered = false;
+
+  // Shuffle questions by round index (use pre-shuffled order)
+  const shuffled = shuffleOnce(DRILL_QUESTIONS);
+  const q = shuffled[r];
+  STATE.drill.currentQuestion = q;
+
+  document.getElementById('drill-round').textContent = r + 1;
+  document.getElementById('drill-score').textContent = STATE.drill.score;
+
+  // Update pip to current
+  const pips = document.querySelectorAll('.round-pip');
+  pips.forEach((p, i) => {
+    p.classList.remove('current');
+    if (i < r) {
+      p.classList.add(STATE.drill.results[i] ? 'correct' : 'wrong');
+    } else if (i === r) {
+      p.classList.add('current');
+    }
+  });
+
+  buildWaveform(q.waveHeights);
+  document.getElementById('drill-hint').textContent = q.hint;
+
+  // Enable answer buttons
+  document.querySelectorAll('.btn-answer').forEach(btn => {
+    btn.disabled = false;
+    btn.className = 'btn-answer';
+  });
+
+  document.getElementById('drill-feedback').textContent = '';
+}
+
+let _drillQuestionOrder = null;
+function shuffleOnce(arr) {
+  if (!_drillQuestionOrder) {
+    _drillQuestionOrder = [...arr].sort(() => Math.random() - 0.5);
+  }
+  return _drillQuestionOrder;
+}
+
+function handleDrillAnswer(answer) {
+  if (STATE.drill.answered || !STATE.drill.active) return;
+  STATE.drill.answered = true;
+
+  const correct = answer === STATE.drill.currentQuestion.section;
+  if (correct) STATE.drill.score++;
+  STATE.drill.results.push(correct);
+
+  // Flash buttons
+  document.querySelectorAll('.btn-answer').forEach(btn => {
+    btn.disabled = true;
+    if (btn.dataset.answer === STATE.drill.currentQuestion.section) {
+      btn.classList.add('correct');
+    } else if (btn.dataset.answer === answer && !correct) {
+      btn.classList.add('wrong');
+    }
+  });
+
+  const feedbackEl = document.getElementById('drill-feedback');
+  if (correct) {
+    feedbackEl.style.color = 'var(--mix-good)';
+    feedbackEl.textContent = '✓ CORRECT — ' + SECTION_INFO[answer].name;
+  } else {
+    feedbackEl.style.color = 'var(--mix-bad)';
+    feedbackEl.textContent = '✗ WRONG — that was ' + SECTION_INFO[STATE.drill.currentQuestion.section].name.toUpperCase();
+  }
+
+  STATE.drill.round++;
+  setTimeout(nextDrillQuestion, 1600);
+}
+
+function showDrillResult() {
+  STATE.drill.active = false;
+  _drillQuestionOrder = null; // reset shuffle for retry
+
+  // Final pip update
+  const pips = document.querySelectorAll('.round-pip');
+  pips.forEach((p, i) => {
+    p.classList.remove('current');
+    p.classList.add(STATE.drill.results[i] ? 'correct' : 'wrong');
+  });
+
+  const score = STATE.drill.score;
+  document.getElementById('result-score-big').textContent = score;
+
+  const msgs = [
+    'Keep practicing. Every rep counts.',
+    'Getting there. One more round.',
+    'Not bad. Run it again.',
+    'Solid. Now do it in a real mix.',
+    'Perfect. You know the blueprint.',
+  ];
+  document.getElementById('result-message').textContent = msgs[score] || msgs[4];
+  document.getElementById('drill-result').classList.add('visible');
+  document.getElementById('drill-feedback').textContent = '';
+
+  // Reset answer buttons
+  document.querySelectorAll('.btn-answer').forEach(btn => {
+    btn.disabled = true;
+    btn.className = 'btn-answer';
+  });
+
+  if (score >= 4) {
+    markComplete('drill');
+  }
+}
+
+// ═══════════════════════════════════════
+// MODULE 4: MIX WINDOW
+// ═══════════════════════════════════════
+
+function buildMixWindowTracks() {
+  const wrap = document.getElementById('mw-tracks');
+  wrap.innerHTML = '';
+
+  // Track A
+  const aRow = document.createElement('div');
+  aRow.className = 'mw-track';
+  aRow.innerHTML = '<div class="mw-track-label">TRACK A</div><div class="mw-track-bar" id="mw-bar-a"></div>';
+  wrap.appendChild(aRow);
+
+  // Track B
+  const bRow = document.createElement('div');
+  bRow.className = 'mw-track';
+  bRow.innerHTML = '<div class="mw-track-label">TRACK B</div><div class="mw-track-bar" id="mw-bar-b"></div>';
+  wrap.appendChild(bRow);
+
+  renderMWBars();
+}
+
+function renderMWBars() {
+  renderMWBar('mw-bar-a', TRACK_TEMPLATE, MIX_WINDOW_STEPS[STATE.mixwindow.step].cursorA,
+              MIX_WINDOW_STEPS[STATE.mixwindow.step].highlightA);
+  renderMWBar('mw-bar-b', TRACK_B_TEMPLATE, MIX_WINDOW_STEPS[STATE.mixwindow.step].cursorB,
+              MIX_WINDOW_STEPS[STATE.mixwindow.step].highlightB);
+}
+
+function renderMWBar(id, template, cursorPct, highlightSection) {
+  const bar = document.getElementById(id);
+  if (!bar) return;
+  bar.innerHTML = '';
+
+  template.forEach(seg => {
+    const el = document.createElement('div');
+    el.className = `mw-seg sec-${seg.section}`;
+    el.style.left = seg.startPct + '%';
+    el.style.width = (seg.endPct - seg.startPct) + '%';
+    el.textContent = seg.label;
+
+    if (highlightSection && seg.section !== highlightSection) {
+      el.classList.add('mw-fade-out');
+    }
+    bar.appendChild(el);
+  });
+
+  // Cursor line
+  if (cursorPct !== null && cursorPct !== undefined) {
+    const cursor = document.createElement('div');
+    cursor.className = 'mw-cursor visible';
+    cursor.style.left = cursorPct + '%';
+    bar.appendChild(cursor);
+  }
+}
+
+function buildStepList() {
+  const list = document.getElementById('step-list');
+  list.innerHTML = '';
+  MIX_WINDOW_STEPS.forEach((step, i) => {
+    const item = document.createElement('div');
+    item.className = 'step-item' +
+      (i === STATE.mixwindow.step ? ' active' : '') +
+      (i < STATE.mixwindow.step ? ' done-step' : '');
+    item.innerHTML = `
+      <div class="step-num">${String(i + 1).padStart(2, '0')}</div>
+      <div class="step-content">
+        <div class="step-title">${step.title}</div>
+        <div class="step-desc">${step.desc}</div>
+      </div>
+      <div class="step-check">${i < STATE.mixwindow.step ? '✓' : i === STATE.mixwindow.step ? '→' : '○'}</div>
+    `;
+    list.appendChild(item);
+  });
+
+  const nextBtn = document.getElementById('mw-next-btn');
+  if (STATE.mixwindow.step >= MIX_WINDOW_STEPS.length - 1) {
+    nextBtn.textContent = '✓ DONE — Mix complete!';
+    nextBtn.disabled = true;
+    markComplete('mixwindow');
+  } else {
+    nextBtn.textContent = 'NEXT STEP →';
+    nextBtn.disabled = false;
+  }
+}
+
+function advanceMixWindowStep() {
+  if (STATE.mixwindow.step < MIX_WINDOW_STEPS.length - 1) {
+    STATE.mixwindow.step++;
+    renderMWBars();
+    buildStepList();
+  }
+}
+
+function resetMixWindow() {
+  STATE.mixwindow.step = 0;
+  renderMWBars();
+  buildStepList();
+}
+
+// ═══════════════════════════════════════
+// MODULE 5: EQ CHEAT CARDS
+// ═══════════════════════════════════════
+
+function initEqCards() {
+  // Rule 1: bass conflict warning
+  function updateR1() {
+    const a = parseInt(document.getElementById('r1-a-bass').value);
+    const b = parseInt(document.getElementById('r1-b-bass').value);
+    document.getElementById('r1-a-bass-v').textContent = a;
+    document.getElementById('r1-b-bass-v').textContent = b;
+    const tip = document.getElementById('r1-tip');
+    if (a > 50 && b > 50) {
+      tip.textContent = '⚠️ TWO BASSLINES FIGHTING — cut one of them!';
+      tip.style.color = 'var(--mix-bad)';
+    } else if (b === 0 || a === 0) {
+      tip.textContent = 'Only one bass is active. Clean mix. Safe to blend.';
+      tip.style.color = 'var(--mix-good)';
+    } else {
+      tip.textContent = 'Getting closer. Keep the lower one below 30%.';
+      tip.style.color = 'var(--mix-ok)';
+    }
+  }
+  document.getElementById('r1-a-bass').addEventListener('input', updateR1);
+  document.getElementById('r1-b-bass').addEventListener('input', updateR1);
+
+  // Rule 2: mid boost feedback
+  function updateR2() {
+    const m = parseInt(document.getElementById('r2-b-mid').value);
+    document.getElementById('r2-b-mid-v').textContent = m;
+    const tip = document.getElementById('r2-tip');
+    if (m < 80) {
+      tip.textContent = 'Mid too low — Track B will disappear in the mix.';
+      tip.style.color = 'var(--mix-bad)';
+    } else if (m > 130) {
+      tip.textContent = 'Mid very high — vocals will be harsh. Pull back a little.';
+      tip.style.color = 'var(--mix-ok)';
+    } else {
+      tip.textContent = 'Good range. Track B will feel present and full.';
+      tip.style.color = 'var(--mix-good)';
+    }
+  }
+  document.getElementById('r2-b-mid').addEventListener('input', updateR2);
+
+  // Rule 3: high cut feedback
+  function updateR3() {
+    const h = parseInt(document.getElementById('r3-a-high').value);
+    document.getElementById('r3-a-high-v').textContent = h;
+    const tip = document.getElementById('r3-tip');
+    if (h > 70) {
+      tip.textContent = 'Highs still full — any clash will be obvious to the crowd.';
+      tip.style.color = 'var(--mix-bad)';
+    } else if (h < 20) {
+      tip.textContent = 'Highs almost gone — smooth exit for Track A.';
+      tip.style.color = 'var(--mix-good)';
+    } else {
+      tip.textContent = 'Pulling it down. Keep going to mask the transition.';
+      tip.style.color = 'var(--mix-ok)';
+    }
+  }
+  document.getElementById('r3-a-high').addEventListener('input', updateR3);
+}
+
+// ═══════════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════════
+
+function markComplete(id) {
+  if (STATE.progress.has(id)) return;
+  STATE.progress.add(id);
+  updateProgressBar();
+
+  // Mark nav pill
+  const navLinks = document.querySelectorAll('.nav-pill');
+  const map = { drill: 2, mixwindow: 3 };
+  const idx = map[id];
+  if (idx !== undefined && navLinks[idx]) navLinks[idx].classList.add('done');
+}
+
+function updateProgressBar() {
+  const count = STATE.progress.size;
+  document.getElementById('drill-count').textContent = count;
+  document.getElementById('progress-fill').style.width = (count / 2 * 100) + '%';
+}
+
+// ═══════════════════════════════════════
+// NAV HIGHLIGHTING
+// ═══════════════════════════════════════
+
+function initNavHighlight() {
+  const sections = document.querySelectorAll('.module-card');
+  const pills = document.querySelectorAll('.nav-pill');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        pills.forEach(p => {
+          if (p.getAttribute('href') === '#' + id) p.classList.add('active');
+          else p.classList.remove('active');
+        });
+      }
+    });
+  }, { threshold: 0.35 });
+
+  sections.forEach(s => observer.observe(s));
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+
+function init() {
+  // Module 1
+  buildTrackBar('track-bar-a', TRACK_TEMPLATE);
+  document.getElementById('track-bar-a').addEventListener('click', e => {
+    const seg = e.target.closest('.track-segment');
+    if (seg) handleSectionClick(seg.dataset.section);
+  });
+
+  // Module 2
+  buildAlignerBars();
+  initAligner();
+
+  // Module 3
+  buildDrillPips();
+  buildWaveform(DRILL_QUESTIONS[0].waveHeights);
+  document.getElementById('drill-start-btn').addEventListener('click', startDrill);
+  document.getElementById('drill-retry-btn').addEventListener('click', () => {
+    document.getElementById('drill-result').classList.remove('visible');
+    document.getElementById('drill-start-btn').style.display = '';
+    buildDrillPips();
+    buildWaveform(DRILL_QUESTIONS[0].waveHeights);
+    document.getElementById('drill-hint').textContent = 'Press START DRILL to begin';
+    document.getElementById('drill-feedback').textContent = '';
+    document.querySelectorAll('.btn-answer').forEach(btn => {
+      btn.disabled = true;
+      btn.className = 'btn-answer';
+    });
+  });
+  document.getElementById('answer-grid').addEventListener('click', e => {
+    const btn = e.target.closest('.btn-answer');
+    if (btn && !btn.disabled) handleDrillAnswer(btn.dataset.answer);
+  });
+
+  // Module 4
+  buildMixWindowTracks();
+  buildStepList();
+  document.getElementById('mw-next-btn').addEventListener('click', advanceMixWindowStep);
+  document.getElementById('mw-reset-btn').addEventListener('click', resetMixWindow);
+
+  // Module 5
+  initEqCards();
+
+  // Nav
+  initNavHighlight();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
